@@ -3,16 +3,20 @@
   "format": 1,
   "name": "Souls of the Reaper",
   "repo": "Boron853/Souls-of-the-Reaper",
-  "game": {
-    "kind": "iso",
-    "label": "Your disc image (.iso) of Diablo III: Reaper of Souls for Xbox 360.",
-    "check": { "xdvdfs": "default.xex" }
-  },
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your disc image (.iso) of Diablo III: Reaper of Souls for Xbox 360.",
+      "formats": [{ "type": "file" }],
+      "check": { "xdvdfs": "default.xex" }
+    }
+  ],
   "prepare": {
     "program": ["prepare.cmd"],
-    "args": ["{game}"],
+    "args": ["{input:game}"],
     "label": "Game files from your disc",
-    "timeout": 3600
+    "done": ["{install}/.setup_done"],
+    "keeps_copy": true
   },
   "start": {
     "program": ["diablo3.exe"],
@@ -41,9 +45,10 @@
       }
     }
   ],
-  "saves": ["{documents}/diablo3"],
+  "saves": ["{data}"],
   "folders": {
-    "saves": [{ "path": "{documents}/diablo3" }]
+    "game": [{ "path": "{install}/game" }],
+    "saves": [{ "path": "{data}" }]
   },
   "settings": [
     {
