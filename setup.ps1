@@ -299,6 +299,8 @@ $saveMsg = ""
 $saveSrc = Join-Path $ROOT "Savegame (copy to Documents)\diablo3"   # contains B13EBABEBABEBABE
 if (Test-Path (Join-Path $saveSrc "B13EBABEBABEBABE")) {
     $docsDiablo = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "diablo3"
+    # Under RecompLauncher the game keeps its saves in RECOMPLAUNCHER_DATA.
+    if ($env:RECOMPLAUNCHER_DATA) { $docsDiablo = $env:RECOMPLAUNCHER_DATA }
     $targetXuid = Join-Path $docsDiablo "B13EBABEBABEBABE"
     if (Test-Path $targetXuid) {
         $saveMsg = "Existing save found in Documents\diablo3 - kept as-is."

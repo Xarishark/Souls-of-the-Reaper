@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <cstdlib>
 #include <filesystem>
 #include <memory>
 
@@ -28,6 +29,26 @@ class Diablo3App : public rex::ReXApp {
   // user data folder and the config TOML file, and changing it would break
   // existing installs.
   std::string OnGetWindowTitle() override { return "Diablo III: Reaper of Souls"; }
+
+  // RecompLauncher passes the game's own data folder as RECOMPLAUNCHER_DATA.
+  // When it is set, saves and caches go there instead of Documents\diablo3.
+  // --user_data_root / --cache_root still win. Without it nothing changes.
+  void OnConfigurePaths(rex::PathConfig& paths) override {
+#ifdef _WIN32
+    const wchar_t* data = _wgetenv(L"RECOMPLAUNCHER_DATA");
+#else
+    const char* data = std::getenv("RECOMPLAUNCHER_DATA");
+#endif
+    if (!data || !*data) {
+      return;
+    }
+    if (REXCVAR_GET(user_data_root).empty()) {
+      paths.user_data_root = data;
+    }
+    if (REXCVAR_GET(cache_root).empty()) {
+      paths.cache_root = paths.user_data_root / "cache";
+    }
+  }
 
   // FATX cache device setup.
   // Diablo mounts cache:\ as a FATX volume by reading \Device\Harddisk0\Partition0
