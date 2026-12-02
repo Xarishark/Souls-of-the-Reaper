@@ -130,6 +130,34 @@ if (-not (Test-Path $EXE)) {
     Fail "diablo3.exe not found. Make sure you extracted the full release zip."
 }
 
+# RecompLauncher runs -Prepare again after every update, without the disc image
+# once the game is set up. The lock is held by Windows until this process ends,
+# even when it is killed, so a run that holds it can clean up after an old one.
+$isoStamp = ""
+if ($Prepare) {
+    try {
+        $setupLock = [IO.File]::Open((Join-Path $ROOT ".setup_lock"), 'OpenOrCreate', 'ReadWrite', 'None')
+    } catch {
+        Fail "Another setup is still running. Wait for it to finish, then try again."
+    }
+    if ($Iso -and (Test-Path -LiteralPath $Iso)) {
+        $isoItem = Get-Item -LiteralPath $Iso
+        $isoStamp = "iso=$($isoItem.FullName)|$($isoItem.Length)"
+    }
+    if ((Test-Path $DONE) -and (Test-Path $TOML) -and (Test-Path (Join-Path $GAMEOUT "CPKs\Common.cpk"))) {
+        $doneText = [string](Get-Content -LiteralPath $DONE -Raw)
+        if (-not $Iso -or ($isoStamp -and $doneText.Contains($isoStamp))) {
+            Write-Progress-Line 1 "Already set up"
+            exit 0
+        }
+    }
+    if (-not $Iso) {
+        Fail "The game isn't set up yet. Pick your disc image and set it up again."
+    }
+    # Written again only when this run has finished.
+    Remove-Item -LiteralPath $DONE -Force -ErrorAction SilentlyContinue
+}
+
 # ---------------------------------------------------------------------------
 # Pick ISO
 # ---------------------------------------------------------------------------
@@ -286,7 +314,9 @@ user_country = $($locale.countryId)
 "@
 Set-Content -LiteralPath $TOML -Value $tomlContent -Encoding utf8
 
-Set-Content -LiteralPath $DONE -Value (Get-Date -Format "yyyy-MM-dd HH:mm:ss") -Encoding utf8
+$doneLines = @(Get-Date -Format "yyyy-MM-dd HH:mm:ss")
+if ($isoStamp) { $doneLines += $isoStamp }
+Set-Content -LiteralPath $DONE -Value $doneLines -Encoding utf8
 
 # ---------------------------------------------------------------------------
 # Install the bundled starter save (optional convenience so players can begin
